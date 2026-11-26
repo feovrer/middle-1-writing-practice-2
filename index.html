@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>산타의 선물 배달 대작전</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 크리스마스 직전의 들뜬 배달 미션, 산타 요정이 친절하게 안내
+   IDEA: 눈 내린 마을 위를 나는 썰매 — 문장을 맞히면 다음 집으로 날아가 선물 배달
+   PICTURE: 하늘·눈 언덕·집 4채가 있는 배달 경로, 썰매가 진행도만큼 이동
+   COLOUR and TYPE: 겨울 하늘색 + 산타 빨강 + 전나무 초록 + 금색; Jua + Noto Sans KR
+   LAYOUT: 상단 HUD, 배달 경로 장면, 아래 편지 카드(대화·조건·입력) 한 열 */
+:root{color-scheme:light;--ink:#1e2a44;--sky:#cfeaff;--snow:#ffffff;--red:#e63946;--red2:#ffd7da;--pine:#1f8a5b;--gold:#ffcc4d;--soft:#5b6782;--okbg:#e4f6ec;--nobg:#ffe9eb;--hl:#fff4cc;--ice:#eef8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(#bfe2ff,#eef8ff 420px,#fbfdff);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(14px,3.5vw,32px) max(4vw,12px) 60px;position:relative;z-index:1}
+h1,h2,.j{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400}
+h1{font-size:clamp(30px,6.4vw,48px);line-height:1.05;margin:0;color:var(--red);text-shadow:3px 3px 0 #fff}
+h2{font-size:27px;margin:0 0 4px}
+.sub{margin:6px 0 14px;color:var(--soft)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:10px}
+.pill{font:400 19px "Jua","Noto Sans KR";background:#fff;border:3px solid var(--ink);border-radius:999px;padding:2px 14px;white-space:nowrap}
+.gifts{display:flex;gap:6px}
+.gf{width:36px;height:36px;border:3px dashed #a9b6cf;border-radius:8px;display:grid;place-items:center;background:#fff}
+.gf.on{border:3px solid var(--ink);background:var(--red);position:relative}
+.gf.on::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--gold)}
+.gf.on::after{content:"";position:absolute;top:50%;left:0;right:0;height:6px;margin-top:-3px;background:var(--gold)}
+.snd{font:inherit;border:3px solid var(--ink);background:#fff;border-radius:12px;min-height:38px;padding:0 10px;cursor:pointer}
+.scene{position:relative;height:230px;border:4px solid var(--ink);border-radius:20px;overflow:hidden;background:linear-gradient(#9fd4ff,#dff1ff);box-shadow:0 6px 0 var(--ink)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.sleigh{transition:transform 1.4s cubic-bezier(.5,-.3,.4,1.3)}
+.bob{animation:bob 1.6s ease-in-out infinite}
+.house .lit{opacity:0;transition:opacity .6s}.house.on .lit{opacity:1}
+.house .gift{opacity:0;transform:translateY(-30px);transition:all .6s .9s}.house.on .gift{opacity:1;transform:none}
+.card{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:clamp(14px,3vw,24px);box-shadow:0 6px 0 var(--ink);margin-top:14px;position:relative}
+.card.letter{background:repeating-linear-gradient(45deg,var(--red) 0 14px,#fff 14px 28px,#3a7bd5 28px 42px,#fff 42px 56px);padding:8px}
+.card.letter>.in{background:#fff;border-radius:12px;padding:clamp(14px,3vw,22px)}
+.tag{display:inline-block;font:400 17px "Jua","Noto Sans KR";background:var(--gold);border:2px solid var(--ink);border-radius:8px;padding:0 10px}
+.dlg{border:2px solid var(--ink);border-radius:14px;padding:10px 12px;margin:12px 0;background:var(--ice)}
+.dlg p{margin:6px 0;display:grid;grid-template-columns:auto 1fr;gap:8px}
+.who{font-weight:900;white-space:nowrap}
+.blank{display:inline-block;min-width:170px;border-bottom:3px solid var(--red);color:var(--red);font-weight:700}
+.cond{padding:10px 14px;border:2px dashed var(--soft);border-radius:12px;font-size:15px}
+.cond b{display:block}
+.cond ul{margin:2px 0 0;padding-left:18px}
+.cond li.hit{color:var(--pine)}.cond li.miss{color:var(--red);font-weight:700}
+.words{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.wd{border:2px solid var(--ink);border-radius:8px;padding:0 10px;background:var(--hl);font-weight:700}
+label.a{display:block;margin:16px 0 6px;font:400 20px "Jua","Noto Sans KR"}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text]{flex:1 1 280px;font:17px "Noto Sans KR";padding:12px 14px;border:3px solid var(--ink);border-radius:12px;min-height:52px;color:var(--ink)}
+input[type=text]:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 4px var(--red2)}
+.wc{font-size:14px;color:var(--soft);margin-top:6px}.wc.bad{color:var(--red);font-weight:700}
+button.b{font:400 21px "Jua","Noto Sans KR";min-height:52px;padding:0 20px;border-radius:12px;border:3px solid var(--ink);cursor:pointer;background:var(--red);color:#fff;box-shadow:0 4px 0 var(--ink)}
+button.b:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button.g{background:#fff;color:var(--ink)}
+button.p{background:var(--pine)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.fb{margin-top:12px;border:2px solid var(--ink);border-radius:12px;padding:12px 14px}
+.fb.no{background:var(--nobg)}.fb.ok{background:var(--okbg)}
+.fb h3{margin:0 0 4px;font:400 22px "Jua","Noto Sans KR"}
+.fb ul{margin:4px 0 0;padding-left:20px}
+.hintbox{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--hl);font-size:15px}
+.model{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fff;border:2px dashed var(--red)}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:16px;flex-wrap:wrap}
+.order{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px;text-align:center;font-size:14px}
+.order div{border:2px solid var(--ink);border-radius:10px;padding:6px 4px;background:var(--ice)}
+.order b{display:block;font:400 18px "Jua","Noto Sans KR"}
+.steps{list-style:none;margin:12px 0 0;padding:0;counter-reset:s}
+.steps>li{counter-increment:s;position:relative;padding:0 0 14px 48px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--gold);border:2px solid var(--ink);font:400 20px "Jua";display:grid;place-items:center}
+.steps b.t{display:block;font:400 20px "Jua","Noto Sans KR"}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:2px solid var(--ink);border-radius:8px;padding:2px 9px;font-weight:700;position:relative;background:#fff}
+.chip.s{background:#dbeafe}.chip.v{background:var(--red2)}.chip.io{background:var(--hl)}.chip.do{background:#d9f5e5}
+.chip small{position:absolute;top:-10px;right:-6px;background:var(--ink);color:#fff;border-radius:10px;font-size:11px;padding:0 5px;line-height:16px}
+.x{color:var(--red);font-weight:900}
+.big{font:400 clamp(44px,11vw,76px)/1.1 "Jua";color:var(--red);text-shadow:4px 4px 0 #fff}
+.stars{font-size:50px;letter-spacing:6px}
+.toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:20;background:var(--gold);border:3px solid var(--ink);border-radius:14px;padding:10px 18px;font:400 22px "Jua","Noto Sans KR";box-shadow:0 5px 0 var(--ink);animation:drop .35s ease;white-space:nowrap}
+.snowfx{position:fixed;inset:0;pointer-events:none;z-index:0}
+.flake{position:absolute;top:-10px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 3px #9cc8ee;animation:snow linear infinite}
+.shake{animation:shake .45s}
+@keyframes snow{to{transform:translateY(105vh) translateX(30px)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+@media(prefers-reduced-motion:reduce){.flake,.bob,.toast,.shake{animation:none}.flake{display:none}.sleigh,.house .lit,.house .gift{transition:none}}
+@media(max-width:600px){.scene{height:190px}.pill{font-size:16px;padding:2px 9px}.gf{width:30px;height:30px}.order{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="snowfx" id="snowfx" aria-hidden="true"></div>
+<div class="wrap">
+  <h1>🎅 산타의 선물 배달 대작전</h1>
+  <p class="sub">산타 썰매가 고장 났어요! 각 집에 도착하려면 대화 속 빈칸 문장을 <b>“누가 + 동사 + 누구에게 + 무엇을”</b> 순서로 완성해 썰매에 연료를 채워야 해요.</p>
+  <div class="hud" id="hud"></div>
+  <div id="scene"></div>
+  <div id="app"></div>
+</div>
+<script>
+{
+const Q=[
+ {house:'Tom네 집',subj:'my uncle',verb:'buy',pp:'bought',noun:'bike',nounF:['bike'],wrong:['buy','buys','buyed','buying','brought'],
+  d:[['Jina','Your bike looks new! Did you get it for your birthday?'],['Tom','Yes, I did. ___. He knows I love cycling.']],
+  model:'My uncle bought me this bike.',hint:'buy의 과거형은 bought. 누구에게? me. 무엇을? this bike. My uncle bought me ___ bike.'},
+ {house:'Yuna네 집',subj:'my grandma',verb:'make',pp:'made',noun:'scarf',nounF:['scarf'],wrong:['make','makes','maked','making'],
+  d:[['Amy','What a pretty scarf! Where did you buy it?'],['Yuna',"I didn't buy it. ___. She is very good at knitting."]],
+  model:'My grandma made me this scarf.',hint:'make의 과거형은 made. 할머니가 → 나에게 → 이 목도리를. My grandma made me ___ scarf.'},
+ {house:'Junho네 집',subj:'my friend',verb:'give',pp:'gave',noun:'book',nounF:['book'],wrong:['give','gives','gived','given','giving'],
+  d:[['Mina',"You're reading a new book. Is it from the library?"],['Junho',"No, it isn't. ___. It was a present for my birthday last week."]],
+  model:'My friend gave me this book.',hint:'give – gave – given. 과거 시제는 gave! My friend gave me ___ book.'},
+ {house:'Sora네 집',subj:'our teacher',verb:'show',pp:'showed',noun:'photo',nounF:['photos'],wrong:['show','shows','shown','showing','showen'],
+  d:[['Mom','How was your science class today?'],['Sora','It was fun! ___. They were pictures of the moon.']],
+  model:'Our teacher showed us some photos.',hint:'show의 과거형은 showed. 우리에게 → us. 뒤 문장 They were를 보면 사진이 여러 장 → photos!'}
+];
+const IO=['me','us','him','her','them','you'];
+const st=Q.map(()=>({ans:'',done:false,wrong:0,checks:null,fb:''}));
+let view='intro',cur=0,score=0,t0=null,tEnd=null,timer=null,sound=true,ac=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toks=s=>s.trim().replace(/[‘’]/g,"'").replace(/[.!?]+$/,'').split(/\s+/).filter(Boolean);
+const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+
+{const fx=$('snowfx');for(let i=0;i<34;i++){const f=document.createElement('span');f.className='flake';f.style.left=Math.random()*100+'vw';
+ const z=4+Math.random()*6;f.style.width=f.style.height=z+'px';f.style.animationDuration=6+Math.random()*8+'s';f.style.animationDelay=-Math.random()*12+'s';f.style.opacity=.5+Math.random()*.5;fx.appendChild(f)}}
+
+function bell(ok){
+  if(!sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+   const seq=ok?[[784,0],[784,.12],[784,.24],[988,.4]]:[[330,0],[247,.15]];
+   seq.forEach(([f,t])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ok?'sine':'square';o.frequency.value=f;
+    g.gain.setValueAtTime(.14,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.3);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.32)});
+  }catch(e){}
+}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1900)}
+
+function grade(q,raw){
+  const s=raw.trim().replace(/[‘’]/g,"'"),w=toks(s),lw=w.map(x=>x.toLowerCase().replace(/[,.!?]/g,''));
+  const contr=/'/.test(s), joined=' '+lw.join(' ')+' ';
+  const sw=q.subj.split(' ');
+  const subjOK=lw[0]===sw[0]&&lw[1]===sw[1];
+  const iv=lw.indexOf(q.pp), wv=lw.find(x=>q.wrong.includes(x));
+  const nounOK=q.nounF.some(x=>lw.includes(x)), nounSing=q.nounF[0]!==q.noun&&lw.includes(q.noun);
+  const fourth=iv>=0&&IO.includes(lw[iv+1]);
+  const six=w.length===6&&!contr;
+  const full=/^[A-Z]/.test(s)&&/[.!]$/.test(s)&&subjOK;
+  const c={words:subjOK&&(iv>=0||!!wv)&&nounOK,six,tense:iv>=0,full:full&&(iv>=0||!!wv)};
+  const m=[];
+  if(!subjOK)m.push(`주어 <b>${q.subj}</b>로 문장을 시작해요.`);
+  if(iv<0&&wv)m.push(`<b>${esc(wv)}</b>는 알맞은 형태가 아니에요. 이미 지난 일이니까 <b>과거형</b>으로!`);
+  else if(iv<0)m.push(`동사 ${q.verb}를 알맞은 형태로 써야 해요.`);
+  if(nounSing)m.push(`${q.noun}의 형태를 확인해요. 뒤 문장을 보면 하나가 아니에요.`);
+  else if(!nounOK)m.push(`${q.noun}를 꼭 포함해요.`);
+  if(iv>=0&&!fourth&&/ (to|for) (me|us|him|her|them)/.test(joined))m.push('“to me / for me”를 쓰면 단어 수가 늘어나요. <b>동사 + 누구에게 + 무엇을</b> 순서로 써 봐요.');
+  if(contr)m.push('축약형은 쓰지 않아요.');
+  if(w.length!==6)m.push(`지금 ${w.length}단어예요. 정확히 6단어로!`);
+  if(!/^[A-Z]/.test(s)||!/[.!]$/.test(s))m.push('완전한 문장: 대문자로 시작하고 마침표로 끝내요.');
+  return {c,m,ok:Object.values(c).every(Boolean)&&fourth};
+}
+
+function hud(){
+  const done=st.filter(s=>s.done).length;
+  $('hud').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill">⏱ ${t0?fmt((tEnd||Date.now())-t0):'00:00'}</span><span class="pill">⭐ ${score}점</span></div>
+   <div class="gifts" aria-label="배달 ${done}/4">${Q.map((q,i)=>`<span class="gf ${st[i].done?'on':''}"></span>`).join('')}</div>
+   <button class="snd" id="snd" aria-label="효과음">${sound?'🔔':'🔕'}</button>`;
+  $('snd').onclick=()=>{sound=!sound;hud()};
+}
+const HX=[150,330,510,690];
+function drawScene(){
+  const done=st.filter(s=>s.done).length;
+  const sx=done===0?30:HX[done-1]-20;
+  $('scene').innerHTML=`<div class="scene"><svg viewBox="0 0 800 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+   <circle cx="720" cy="44" r="26" fill="#fff6c2" stroke="#1e2a44" stroke-width="3"/>
+   <path d="M0,170 Q200,140 400,168 T800,160 L800,230 L0,230Z" fill="#fff" stroke="#1e2a44" stroke-width="3"/>
+   ${[60,260,440,610,770].map((x,i)=>`<g transform="translate(${x},${150+(i%2)*10})"><path d="M0,-46 L18,-8 L8,-8 L22,18 L-22,18 L-8,-8 L-18,-8Z" fill="#1f8a5b" stroke="#1e2a44" stroke-width="3"/><rect x="-4" y="18" width="8" height="10" fill="#7a4a2a"/></g>`).join('')}
+   ${HX.map((x,i)=>`<g class="house ${st[i].done?'on':''}" transform="translate(${x},162)">
+     <rect x="-34" y="-36" width="68" height="46" fill="${['#ffb4b9','#ffe08a','#b8e3c4','#c8d7ff'][i]}" stroke="#1e2a44" stroke-width="3"/>
+     <path d="M-42,-34 L0,-68 L42,-34Z" fill="#e63946" stroke="#1e2a44" stroke-width="3"/><path d="M-42,-34 L0,-68 L42,-34" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 6"/>
+     <rect x="16" y="-68" width="12" height="20" fill="#9b5e3c" stroke="#1e2a44" stroke-width="3"/>
+     <rect x="-24" y="-24" width="16" height="14" fill="#fff" stroke="#1e2a44" stroke-width="2"/><rect class="lit" x="-24" y="-24" width="16" height="14" fill="#ffcc4d" stroke="#1e2a44" stroke-width="2"/>
+     <rect x="6" y="-18" width="14" height="28" fill="#7a4a2a" stroke="#1e2a44" stroke-width="2"/>
+     <g class="gift"><rect x="-40" y="-2" width="16" height="14" fill="#e63946" stroke="#1e2a44" stroke-width="2"/><rect x="-34" y="-2" width="4" height="14" fill="#ffcc4d"/></g>
+     <text x="0" y="30" text-anchor="middle" font-family="Jua,sans-serif" font-size="16" fill="#1e2a44">${i+1}</text></g>`).join('')}
+   <g class="sleigh" id="sl" style="transform:translate(${sx}px,40px)"><g class="bob">
+     <path d="M-40,26 Q-46,40 -30,40 L40,40" fill="none" stroke="#1e2a44" stroke-width="4" stroke-linecap="round"/>
+     <path d="M-34,4 L30,4 Q40,4 38,24 L-28,24 Q-38,24 -34,4Z" fill="#e63946" stroke="#1e2a44" stroke-width="3"/>
+     <rect x="-24" y="-12" width="18" height="16" fill="#1f8a5b" stroke="#1e2a44" stroke-width="2"/><rect x="-6" y="-8" width="14" height="12" fill="#ffcc4d" stroke="#1e2a44" stroke-width="2"/>
+     <circle cx="20" cy="-8" r="11" fill="#ffe0bd" stroke="#1e2a44" stroke-width="3"/><path d="M10,-12 Q20,-34 32,-14Z" fill="#e63946" stroke="#1e2a44" stroke-width="3"/><circle cx="33" cy="-15" r="4" fill="#fff" stroke="#1e2a44" stroke-width="2"/>
+     <path d="M12,-2 Q20,10 28,-2Z" fill="#fff" stroke="#1e2a44" stroke-width="2"/>
+     <path d="M40,12 L70,8" stroke="#1e2a44" stroke-width="2"/><g transform="translate(80,6)"><ellipse cx="0" cy="0" rx="14" ry="9" fill="#a0673f" stroke="#1e2a44" stroke-width="3"/><circle cx="14" cy="-8" r="7" fill="#a0673f" stroke="#1e2a44" stroke-width="3"/><circle cx="20" cy="-7" r="3" fill="#e63946"/><path d="M10,-14 L6,-24 M14,-14 L16,-25" stroke="#1e2a44" stroke-width="3"/><path d="M-8,8 L-10,18 M8,8 L10,18" stroke="#1e2a44" stroke-width="3"/></g>
+   </g></g></svg></div>`;
+}
+function render(){hud();drawScene();({intro,deliver,finish})[view]();}
+function go(v){view=v;render();window.scrollTo({top:0})}
+
+function intro(){
+  const ch=[['My','s'],['sister','s'],['lent','v'],['me','io'],['her','do'],['umbrella.','do']];
+  $('app').innerHTML=`<div class="card"><span class="tag">🧝 산타 요정의 연료 만드는 법</span>
+   <div class="dlg"><p><span class="who">Kevin:</span><span>You didn't get wet in the rain yesterday!</span></p>
+    <p><span class="who">Hana:</span><span>No, I didn't. <span class="blank">My sister lent me her umbrella</span>. She always carries two.</span></p></div>
+   <div class="cond"><b>&lt;조건&gt;</b><ul><li>my sister, lend, umbrella를 포함할 것. (필요하면 형태를 바꿀 것)</li><li>6단어로 쓸 것.</li><li>시제에 유의할 것.</li><li>주어와 동사를 갖춘 완전한 문장으로 쓸 것.</li></ul></div>
+   <ol class="steps">
+    <li><b class="t">누가, 누구에게, 무엇을?</b>언니가(누가) → 나에게(누구에게) → 우산을(무엇을) 빌려줬어요.
+     <div class="order"><div><b>누가</b>My sister</div><div><b>했다</b>lent</div><div><b>누구에게</b>me</div><div><b>무엇을</b>her umbrella</div></div></li>
+    <li><b class="t">시제 확인</b>yesterday, 이미 지난 일 → 과거형! lend – <b>lent</b> – lent</li>
+    <li><b class="t">6단어 세기</b>
+     <div class="chips">${ch.map(([w,k],i)=>`<span class="chip ${k}">${w}<small>${i+1}</small></span>`).join('')}</div></li>
+    <li><b class="t">이렇게 쓰면 썰매가 못 날아요</b>
+     <span class="x">✗</span> My sister lent her umbrella <u>to me</u>. (7단어)<br>
+     <span class="x">✗</span> My sister <u>lends</u> me her umbrella. (시제 ✗)<br>
+     <span class="x">✗</span> My sister lent <u>her umbrella me</u>. (순서 ✗)<br>
+     <span class="x">✗</span> <u>lent me her umbrella</u> (주어 없음)</li>
+   </ol>
+   <p style="color:var(--soft);font-size:14px">⭐ 첫 시도에 배달하면 100점, 두 번째는 70점, 그다음은 40점! 한 번 틀리면 힌트, 두 번 틀리면 정답이 나와요.</p>
+   <div class="nav" style="justify-content:flex-end"><button class="b" id="start">배달 출발! 🛷</button></div></div>`;
+  $('start').onclick=()=>{if(!t0){t0=Date.now();timer=setInterval(hud,1000)}bell(true);cur=st.findIndex(s=>!s.done);if(cur<0)cur=0;go('deliver')};
+}
+
+function deliver(){
+  const q=Q[cur],s=st[cur],ck=s.checks;
+  const li=(k,t)=>`<li class="${ck?(ck[k]?'hit':'miss'):''}">${t}</li>`;
+  $('app').innerHTML=`<div class="card letter" id="lc"><div class="in"><span class="tag">📮 ${cur+1}번 집 · ${q.house}</span>
+   <p style="margin:8px 0 0">자연스러운 대화가 되도록 빈칸에 들어갈 문장을 &lt;조건&gt;에 맞게 쓰세요.</p>
+   <div class="dlg">${q.d.map(([w,t])=>`<p><span class="who">${w}:</span><span>${esc(t).replace('___',`<span class="blank">${s.done?esc(s.ans.replace(/[.!]$/,'')):'&nbsp;'}</span>`)}</span></p>`).join('')}</div>
+   <div class="cond"><b>&lt;조건&gt;</b><ul>
+    ${li('words',`${q.subj}, ${q.verb}, ${q.noun}을(를) 포함할 것. (필요하면 형태를 바꿀 것)`)}
+    ${li('six','6단어로 쓸 것.')}
+    ${li('tense','시제에 유의할 것.')}
+    ${li('full','주어와 동사를 갖춘 완전한 문장으로 쓸 것.')}</ul>
+    <div class="words">${[q.subj,q.verb,q.noun].map(x=>`<span class="wd">${x}</span>`).join('')}</div></div>
+   ${s.done?`<div class="fb ok"><h3>🎁 배달 완료! ${q.house}에 불이 켜졌어요</h3><p style="margin:0">${esc(s.ans)}</p></div>
+     <div class="nav" style="justify-content:flex-end"><button class="b p" id="next">${st.every(x=>x.done)?'배달 결과 보기 🎄':'다음 집으로 🛷'}</button></div>`:
+   `<label class="a" for="in">🔥 썰매 연료 (문장 입력)</label>
+   <div class="row"><input type="text" id="in" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="${esc(q.subj.replace(/^./,c=>c.toUpperCase()))} ..." value="${esc(s.ans)}"><button class="b" id="chk">연료 넣기!</button></div>
+   <div class="wc" id="wc"></div><div id="fb">${s.fb}</div>`}
+  </div></div>`;
+  if(s.done){$('next').onclick=()=>{const n=st.findIndex(x=>!x.done);if(n<0){tEnd=Date.now();clearInterval(timer);go('finish')}else{cur=n;go('deliver')}};return}
+  const inp=$('in');
+  const wc=()=>{const n=toks(inp.value).length;$('wc').textContent=inp.value.trim()?`단어 수: ${n} / 6`:'';$('wc').className='wc'+(n&&n!==6?' bad':'')};
+  inp.oninput=wc;wc();inp.onkeydown=e=>{if(e.key==='Enter')check()};$('chk').onclick=check;
+}
+
+function check(){
+  const q=Q[cur],s=st[cur],v=$('in').value;
+  if(!v.trim()){$('wc').textContent='먼저 문장을 입력하세요.';$('wc').className='wc bad';return}
+  const r=grade(q,v);s.ans=v.trim();s.checks=r.c;
+  if(r.ok){
+    s.done=true;s.fb='';const pts=[100,70,40][Math.min(s.wrong,2)];score+=pts;
+    bell(true);toast(`🎁 배달 성공! +${pts}점`);hud();
+    const dn=st.filter(x=>x.done).length;$('sl').style.transform=`translate(${HX[dn-1]-20}px,40px)`;
+    setTimeout(()=>document.querySelectorAll('.house')[cur].classList.add('on'),900);
+    $('chk').disabled=true;setTimeout(()=>{hud();({intro,deliver,finish})[view]()},1500);return;
+  }
+  s.wrong++;bell(false);
+  if(r.m.length===0)r.m.push('<b>동사 + 누구에게 + 무엇을</b> 순서인지 확인해요.');
+  let h=`<div class="fb no"><h3>💨 연료 부족! 썰매가 덜컹거려요 (${s.wrong}번째)</h3><ul>${r.m.map(x=>`<li>${x}</li>`).join('')}</ul>
+   <div class="hintbox"><b>💡 힌트</b> ${esc(q.hint)}</div>`;
+  h+=s.wrong>=2?`<div class="model"><b>두 번 틀렸으니 정답을 알려 줄게요:</b> ${esc(q.model)}<br><span style="font-size:14px;color:var(--soft)">정답을 직접 입력해야 선물이 배달돼요.</span></div>`:
+   `<p style="margin:8px 0 0;font-size:14px">힌트를 보고 다시 도전! 한 번 더 틀리면 정답이 공개돼요.</p>`;
+  s.fb=h+'</div>';render();$('lc').classList.add('shake');
+}
+
+function finish(){
+  const star=score>=400?3:score>=310?2:1;
+  $('app').innerHTML=`<div class="card" style="text-align:center"><div class="big">메리 크리스마스!</div>
+   <div class="stars" aria-label="별 ${star}개">${'⭐'.repeat(star)}${'☆'.repeat(3-star)}</div>
+   <p style="margin:0">선물 4개 배달 완료! ⏱ ${fmt(tEnd-t0)} · ⭐ ${score} / 400점</p>
+   <p>${star===3?'산타: “완벽한 배달이야! 너는 최고의 요정이야!”':star===2?'산타: “훌륭해! 틀린 문장만 한 번 더 확인해 보자.”':'산타: “끝까지 배달해 줘서 고마워! 다시 해 보면 더 빨라질 거야.”'}</p>
+   <div class="dlg" style="text-align:left">${Q.map((q,i)=>`<p><span class="who">🎁 ${q.house}</span><span>${esc(st[i].ans)}</span></p>`).join('')}</div>
+   <div class="nav" style="justify-content:center"><button class="b" id="again">다시 배달하기</button></div></div>`;
+  $('again').onclick=()=>{st.forEach(s=>{s.ans='';s.done=false;s.wrong=0;s.checks=null;s.fb=''});score=0;t0=null;tEnd=null;clearInterval(timer);cur=0;go('intro')};
+}
+
+render();
+}
+</script>
+</body>
+</html>
